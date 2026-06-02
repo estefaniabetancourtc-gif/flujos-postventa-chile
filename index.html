@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flujos Postventa — Autos Chile</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: #f8f7f4; color: #1a1a18; min-height: 100vh; }
+    #root { max-width: 900px; margin: 0 auto; padding: 28px 20px 60px; }
+    button { font-family: inherit; cursor: pointer; border: none; background: none; }
+    table { border-collapse: collapse; }
+    :root {
+      --cp: #1a1a18; --cs: #5f5e5a; --bg1: #ffffff; --bg2: #f1efe8;
+      --b3: rgba(0,0,0,0.12); --b2: rgba(0,0,0,0.22);
+    }
+    @media (prefers-color-scheme: dark) {
+      body { background: #1a1a18; color: #e8e6e0; }
+      :root { --cp: #e8e6e0; --cs: #9c9a92; --bg1: #242422; --bg2: #2c2c2a; --b3: rgba(255,255,255,0.1); --b2: rgba(255,255,255,0.18); }
+    }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+const T  = { bg:"#E1F5EE", border:"#1D9E75", text:"#085041", badge:"#0F6E56" };
+const A  = { bg:"#FAEEDA", border:"#BA7517", text:"#412402", badge:"#854F0B" };
+const C  = { bg:"#FAECE7", border:"#993C1D", text:"#4A1B0C", badge:"#993C1D" };
+const B  = { bg:"#E6F1FB", border:"#185FA5", text:"#042C53", badge:"#185FA5" };
+const P  = { bg:"#EEEDFE", border:"#534AB7", text:"#26215C", badge:"#534AB7" };
+const G  = { bg:"#F1EFE8", border:"#5F5E5A", text:"#2C2C2A", badge:"#5F5E5A" };
+const Gr = { bg:"#EAF3DE", border:"#3B6D11", text:"#173404", badge:"#3B6D11" };
+
+const Badge = ({ label, color }) => (
+  <span style={{ display:"inline-block", fontSize:10.5, fontWeight:500, padding:"2px 8px",
+    borderRadius:20, background:color.bg, color:color.badge, border:`0.5px solid ${color.border}`, marginRight:4 }}>{label}</span>
+);
+
+const Step = ({ icon, title, desc, color=T, sub, alert, last }) => (
+  <div style={{ display:"flex", flexDirection:"column", alignItems:"center", width:"100%" }}>
+    <div style={{ width:"100%", border:`1px solid ${color.border}`, borderRadius:10, background:color.bg, padding:"10px 12px" }}>
+      <div style={{ display:"flex", alignItems:"flex-start", gap:8 }}>
+        <span style={{ fontSize:17, flexShrink:0 }}>{icon}</span>
+        <div style={{ flex:1 }}>
+          <div style={{ fontWeight:500, fontSize:13, color:color.text, lineHeight:1.3 }}>{title}</div>
+          {desc && <div style={{ fontSize:11.5, color:color.badge, marginTop:3, lineHeight:1.4 }}>{desc}</div>}
+          {sub && sub.map((s,i) => <div key={i} style={{ fontSize:11, color:color.badge, marginTop:2, paddingLeft:8, borderLeft:`2px solid ${color.border}`, marginLeft:4, lineHeight:1.4 }}>{s}</div>)}
+          {alert && <div style={{ fontSize:11, color:"#993C1D", marginTop:4, background:"#FAECE7", borderRadius:4, padding:"3px 6px", fontStyle:"italic" }}>⚠ {alert}</div>}
+        </div>
+      </div>
+    </div>
+    {!last && <div style={{ width:2, height:16, background:"#B4B2A9" }} />}
+  </div>
+);
+
+const SL = ({ text, color }) => (
+  <div style={{ fontWeight:500, fontSize:11, color:color.badge, margin:"14px 0 5px", textTransform:"uppercase", letterSpacing:".5px" }}>{text}</div>
+);
+
+const Connector = () => <div style={{ width:2, height:16, background:"#B4B2A9", margin:"0 auto" }} />;
+
+const InfoBox = ({ color, title, children }) => (
+  <div style={{ marginTop:12, background:color.bg, border:`1px solid ${color.border}`, borderRadius:8, padding:"10px 12px", fontSize:12 }}>
+    {title && <b style={{ color:color.text }}>{title}</b>}
+    <div style={{ color:color.badge, marginTop:title?4:0, lineHeight:1.5 }}>{children}</div>
+  </div>
+);
+
+// ── FLOWS ─────────────────────────────────────────────────────────────────────
+
+function CancelacionFlow() {
+  return (
+    <div>
+      <div style={{ display:"flex", gap:8, marginBottom:12, flexWrap:"wrap", alignItems:"center" }}>
+        <Badge label="Chile" color={T} />
+        <span style={{ fontSize:12, color:"var(--cs)" }}>Flujo normal (retroactividad ≤ 30 días) + excepción</span>
+      </div>
+      <SL text="Flujo estándar" color={B} />
+      <Step icon="📞" color={G} title="Cliente solicita cancelación" desc="Call center (nº 600) · bot web (flujo por confirmar) · WhatsApp" />
+      <Step icon="🔍" color={T} title="Agente abre Endoso Web / Endosos Online" desc="Busca por RUT o número de póliza → conecta directamente con SOL" sub={["Herramienta autónoma: sin aprobación humana adicional"]} />
+      <Step icon="✅" color={B} title="SOL valida condiciones bloqueantes" sub={["¿Póliza vigente y firmada en SOL?","¿Sin siniestros abiertos?","¿Sin endosos pendientes de firma?","¿Sin mora / deuda?"]} alert="Si alguna falla → agente informa al cliente; el proceso se detiene" />
+      <Step icon="🤝" color={P} title="¿Aplica retención?" desc="Según motivo, el ejecutivo evalúa si conservar al cliente" sub={["Si vendió el auto → no retener, proceder directamente","Si es por precio o insatisfacción → activar gestión de conservación"]} />
+      <Step icon="📝" color={T} title="Agente ingresa motivo y fecha de corte" desc="Motivos parametrizados por ramo (algunos transversales)" sub={["Fecha = día completo, sin validación de hora","Se permite la misma fecha de la llamada"]} />
+      <Step icon="🧮" color={T} title="SOL calcula prorrateo y genera movimiento" desc="Prima proporcional a devolver, anula recibos futuros" />
+      <Step icon="🔔" color={T} title="SOL notifica a Salesforce" desc="Póliza queda dada de baja en ambos sistemas" />
+      <Step icon="💳" color={A} title="Devolución (si aplica)" sub={["Agente solicita verbalmente datos de cuenta bancaria","SOL los graba; pasarela de pago valida y procesa el reembolso"]} alert="Pendiente con Cobranza: ¿SOL valida formato de cuenta o solo la pasarela?" last />
+      <Step icon="📭" color={C} title="Comunicación al cliente" alert="NO existe comunicación automática de confirmación. Gap identificado — mejora pendiente." last />
+
+      <SL text="Flujo excepcional (> 30 días de retroactividad)" color={C} />
+      <Step icon="📋" color={C} title="Agente genera un Folio" desc="Solicitud directa a SOL (herramienta antigua; tecnología por confirmar)" />
+      <Step icon="📥" color={A} title="Llega a bandeja de Operaciones en SOL" />
+      <Step icon="✉️" color={A} title="Operaciones consulta a Suscripción vía correo" desc="Gestión 100% manual — sin botón de aprobación en sistema" />
+      <Step icon="👍" color={A} title="Suscripción aprueba o rechaza" />
+      <Step icon="⚙️" color={A} title="Operaciones aplica manualmente en SOL" desc="No es automático como el flujo estándar" last />
+      <div style={{ fontSize:11.5, color:"var(--cs)", marginTop:8, fontStyle:"italic" }}>
+        💡 Volumen de casos excepcionales por mes: pendiente confirmar con Operaciones. Si son pocos, puede mantenerse manual sin desarrollo.
+      </div>
+    </div>
+  );
+}
+
+function CancelacionAutomaticaFlow() {
+  return (
+    <div>
+      <div style={{ display:"flex", gap:8, marginBottom:12, flexWrap:"wrap" }}>
+        <Badge label="Chile" color={T} />
+        <span style={{ fontSize:12, color:"var(--cs)" }}>Vigencia anual confirmada — bienal: pendiente revisión con Cobranza</span>
+      </div>
+      <Step icon="🗓️" color={T} title="SOL detecta 2 cuotas consecutivas impagas" desc="Desde la cuota más antigua sin pagar; no puede haber cuotas pagadas posteriores" sub={["Cuotas vencen el día elegido por el cliente (5, 15 o 25)","Primera cuota: se cobra el día siguiente a la emisión"]} />
+      <Step icon="📧" color={B} title="Aviso previo: mail 15 días antes de la cancelación" desc="Adjunta carta de aviso de cancelación" sub={["Antes de pandemia: carta física. Hoy: correo + carta adjunta"]} last />
+      <div style={{ display:"flex", gap:8, margin:"0 0 0" }}>
+        <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center" }}>
+          <div style={{ fontSize:11, fontWeight:500, color:T.badge, marginBottom:4 }}>SÍ regulariza</div>
+          <Step icon="✅" color={T} title="Póliza continúa vigente" last />
+        </div>
+        <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center" }}>
+          <div style={{ fontSize:11, fontWeight:500, color:C.badge, marginBottom:4 }}>NO regulariza</div>
+          <Step icon="🚫" color={C} title="SOL cancela automáticamente" alert="NO se envía confirmación de cancelación al cliente. Gap identificado." last />
+        </div>
+      </div>
+      <InfoBox color={A} title="⚠ Vigencia bienal (pendiente — reunión Cobranza 27 mayo)">
+        El flujo actual aplica para pólizas anuales. Para el producto de 12 meses (canal directo Chile) hay que confirmar con Cobranza si aplica el mismo flujo o si se necesita uno nuevo. Históricamente solo existen procesos para mensual y anual.
+      </InfoBox>
+    </div>
+  );
+}
+
+function RetencionFlow() {
+  return (
+    <div>
+      <div style={{ display:"flex", gap:8, marginBottom:12, flexWrap:"wrap" }}>
+        <Badge label="Chile" color={T} />
+        <span style={{ fontSize:12, color:"var(--cs)" }}>Equipo de Retención y Fidelización + herramienta "Negociador"</span>
+      </div>
+      <Step icon="📞" color={G} title="Cliente llama a cancelar" />
+      <Step icon="🤝" color={B} title="Agente intenta transferir a Retención y Fidelización" last />
+      <div style={{ display:"flex", gap:8 }}>
+        <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center" }}>
+          <div style={{ fontSize:11, fontWeight:500, color:T.badge, marginBottom:4 }}>Disponible</div>
+          <Step icon="🎯" color={T} title="Conferencia a Retención" desc="Ejecutivo toma la atención en línea" last />
+        </div>
+        <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center" }}>
+          <div style={{ fontSize:11, fontWeight:500, color:A.badge, marginBottom:4 }}>No disponible</div>
+          <Step icon="📌" color={A} title="Crea caso en Salesforce" desc="El ejecutivo de retención lo toma y contacta al cliente" last />
+        </div>
+      </div>
+      <Connector />
+      <Step icon="🧮" color={P} title={'Ejecutivo usa el "Negociador" (Sucursal Virtual)'} desc="Calculadora de retención: prima actual, mínima y máxima" sub={["Acceso único por empleado (RUT + clave)","Busca por RUT → muestra pólizas motor vigentes"]} />
+      <Step icon="💡" color={P} title="Ejecutivo evalúa opciones con el cliente" last />
+      <div style={{ display:"flex", gap:8 }}>
+        <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center" }}>
+          <div style={{ fontSize:11, fontWeight:500, color:T.badge, marginBottom:4, textAlign:"center" }}>A: rebaja de prima</div>
+          <Step icon="✅" color={T} title='Clic en "Retener"' desc="Póliza anterior se cancela + nueva con nueva tarifa, automáticamente" sub={["Mismas coberturas","Devoluciones/saldos en facturación normal"]} last />
+        </div>
+        <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center" }}>
+          <div style={{ fontSize:11, fontWeight:500, color:A.badge, marginBottom:4, textAlign:"center" }}>B: cambio de producto</div>
+          <Step icon="📄" color={A} title="Nueva venta — formulario" sub={["Se reutiliza inspección vigente","Link enviado por WhatsApp + correo"]} />
+          <Step icon="⏳" color={A} title="Cliente tiene 3-5 días para enrolar OneClick" sub={["Sin alarma automática — gestión activa del ejecutivo","Compromiso en Salesforce (bitácora de llamada)"]} />
+          <Step icon="⚙️" color={A} title="Ejecutivo cancela póliza anterior (Endoso Web)" last />
+        </div>
+        <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center" }}>
+          <div style={{ fontSize:11, fontWeight:500, color:C.badge, marginBottom:4, textAlign:"center" }}>No conservable</div>
+          <Step icon="🚫" color={C} title="Procede cancelación" desc="El mismo equipo de Retención cancela vía Endoso Web" last />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RehabilitacionFlow() {
+  return (
+    <div>
+      <div style={{ display:"flex", gap:8, marginBottom:12, flexWrap:"wrap", alignItems:"center" }}>
+        <Badge label="Chile" color={T} />
+        <Badge label="Solo por no pago" color={C} />
+        <Badge label="⚠ Regla: 48h vs 72h sin confirmar" color={C} />
+      </div>
+      <InfoBox color={C} title="⚠ Inconsistencia crítica de regla (sesión 17 abr vs sesión 27 mayo)">
+        La sesión del 17 de abril habla de <b>72 horas</b> para rehabilitar sin reinspección. La reunión del 27 de mayo con Cobranza habla de <b>48 horas continuas</b>. Esto debe quedar resuelto antes de construir el blueprint definitivo — es la regla que define si se exige o no inspección del vehículo.
+      </InfoBox>
+      <div style={{ marginTop:12 }} />
+      <Step icon="📋" color={G} title="Condición: póliza cancelada por NO PAGO" desc="Las canceladas a solicitud del asegurado requieren nueva contratación" />
+      <Step icon="🏦" color={A} title="Cliente realiza transferencia bancaria" desc="Paga cuotas a cuenta de Sura — NO por portal web (póliza figura cancelada)" sub={["El sistema marcó los recibos como 'cancelados', no como 'pendientes'","El cliente no ve cuotas impagas en el portal por eso"]} />
+      <Step icon="📎" color={A} title="Cliente adjunta comprobante de pago" desc="A través de la herramienta web de rehabilitación" />
+      <Step icon="⏱️" color={P} title="¿Cuánto tiempo pasó desde la cancelación?" last />
+      <div style={{ display:"flex", gap:8 }}>
+        <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center" }}>
+          <div style={{ fontSize:11, fontWeight:500, color:T.badge, marginBottom:4, textAlign:"center" }}>Dentro del plazo corto<br/><span style={{ color:C.badge }}>(48h o 72h — por confirmar)</span></div>
+          <Step icon="✍️" color={T} title="Adjunta carta de no siniestralidad" desc="Formato firmado: el vehículo no tuvo siniestros durante el período cancelado" sub={["No requiere reinspección"]} last />
+        </div>
+        <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center" }}>
+          <div style={{ fontSize:11, fontWeight:500, color:C.badge, marginBottom:4, textAlign:"center" }}>Fuera del plazo corto</div>
+          <Step icon="🔎" color={C} title="Sistema genera solicitud de reinspección" sub={["Proveedor (mock) contacta al cliente por WhatsApp + mail","Auto-inspección vía app o presencial (con costo)"]} last />
+        </div>
+      </div>
+      <Connector />
+      <Step icon="💰" color={B} title="Cobranza valida el pago (SLA: 5 días en Salesforce)" sub={["Validan que el comprobante sea verídico","Si supera el SLA, Salesforce notifica automáticamente"]} />
+      <Step icon="📑" color={B} title="Suscripción valida la carta de no siniestralidad (si aplica)" desc="Revisión manual — sin IA para validar documentos" />
+      <Step icon="⚡" color={T} title="Sistema ejecuta endoso de rehabilitación" desc="Póliza vuelve a vigente con las mismas fechas de corte" sub={["Cobranza regulariza manualmente el pago (no automatizable: es transferencia)","Cuotas futuras se restauran en SOL"]} />
+      <Step icon="🔔" color={A} title="Notificación al agente / corredor (no al cliente directo)" alert="NO se envía comunicación directa al cliente. Restricción legal para carteras intermediadas. Revisar con Gino si aplica para canal directo." last />
+      <InfoBox color={P} title="⚠ Excepciones (más de 30 días)">
+        Vía herramienta de Folios → llega a Operaciones → gestión manual con Suscripción y Cobranza.
+      </InfoBox>
+    </div>
+  );
+}
+
+function EndososFlow() {
+  return (
+    <div>
+      <div style={{ display:"flex", gap:8, marginBottom:12, flexWrap:"wrap" }}>
+        <Badge label="Chile" color={T} />
+        <span style={{ fontSize:12, color:"var(--cs)" }}>Diagnóstico Copilot (27 mayo): son dos familias distintas</span>
+      </div>
+      <InfoBox color={B} title="💡 Hallazgo de producto clave">
+        "Endosos no valorables" mezcla modificaciones de póliza con modificaciones de recaudo. Si se presentan en una sola bolsa, el usuario ve un catálogo grande y confuso. Si se separan por intención ("cambiar mis datos" vs "cambiar cómo pago"), la experiencia queda mucho más clara.
+      </InfoBox>
+      <div style={{ display:"flex", gap:10, marginTop:16 }}>
+        <div style={{ flex:1 }}>
+          <SL text="Familia 1 — Cambios de póliza / datos asegurables" color={B} />
+          <div style={{ display:"flex", flexDirection:"column" }}>
+            <Step icon="👤" color={B} title="Cambio de proponente y/o dirección" />
+            <Step icon="🚗" color={B} title="Cambio de información técnica del vehículo" />
+            <Step icon="❌" color={B} title="Cancelación de ítem" last />
+          </div>
+          <div style={{ border:`0.5px solid ${B.border}`, borderRadius:8, padding:"8px 10px", marginTop:8, background:B.bg }}>
+            <div style={{ fontSize:11.5, color:B.badge, fontWeight:500, marginBottom:4 }}>Validaciones bloqueantes (igual que cancelación)</div>
+            {["¿Póliza vigente?","¿Sin siniestros pendientes?","¿Sin endosos pendientes?"].map((v,i) =>
+              <div key={i} style={{ fontSize:11, color:B.badge, lineHeight:1.6 }}>• {v}</div>
+            )}
+          </div>
+        </div>
+        <div style={{ flex:1 }}>
+          <SL text="Familia 2 — Cambios de pago / plan de recaudo" color={Gr} />
+          <div style={{ display:"flex", flexDirection:"column" }}>
+            <Step icon="💳" color={Gr} title="Cambio de tarjeta / medio de pago" />
+            <Step icon="👥" color={Gr} title="Cambio de pagador" />
+            <Step icon="📅" color={Gr} title="Cambio del día de cobro" />
+            <Step icon="🔢" color={Gr} title="Cambio de cantidad de cuotas" last />
+          </div>
+          <div style={{ border:`0.5px solid ${Gr.border}`, borderRadius:8, padding:"8px 10px", marginTop:8, background:Gr.bg }}>
+            <div style={{ fontSize:11.5, color:Gr.badge, fontWeight:500, marginBottom:4 }}>Nota (reunión Cobranza 27 mayo)</div>
+            <div style={{ fontSize:11, color:Gr.badge, lineHeight:1.5 }}>Algunos de estos cambios se resuelven con una <b>repactación del plan de pago</b>, generando un nuevo esquema de cuotas.</div>
+          </div>
+        </div>
+      </div>
+      <InfoBox color={P} title="⚠ Sesión pendiente">
+        Falta completar la sesión de endosos no valorables con Alejandra para confirmar: ¿qué campos exactos incluye cada familia? ¿Quién los ejecuta? ¿Qué sistemas actualiza? ¿Se actualiza la carátula/póliza?
+      </InfoBox>
+    </div>
+  );
+}
+
+// ── COMPARATIVO ───────────────────────────────────────────────────────────────
+
+const FR = ({ label, left, right }) => (
+  <tr>
+    <td style={{ padding:"7px 10px", fontSize:12, color:"var(--cs)", verticalAlign:"top", fontWeight:500, borderBottom:"0.5px solid var(--b3)", width:"26%" }}>{label}</td>
+    <td style={{ padding:"7px 10px", fontSize:12, verticalAlign:"top", borderBottom:"0.5px solid var(--b3)", color:"var(--cp)", width:"37%", background:"#E6F1FB18" }}>{left}</td>
+    <td style={{ padding:"7px 10px", fontSize:12, verticalAlign:"top", borderBottom:"0.5px solid var(--b3)", color:"var(--cp)", width:"37%", background:"#E1F5EE18" }}>{right}</td>
+  </tr>
+);
+const SR = ({ label }) => (
+  <tr><td colSpan={3} style={{ padding:"6px 10px", fontSize:11, fontWeight:500, color:"var(--cs)", background:"var(--bg2)", textTransform:"uppercase", letterSpacing:".4px" }}>{label}</td></tr>
+);
+
+function CompTable() {
+  return (
+    <div style={{ overflowX:"auto" }}>
+      <table style={{ width:"100%", fontSize:12 }}>
+        <thead>
+          <tr>
+            <th style={{ padding:"8px 10px", textAlign:"left", fontWeight:500, fontSize:11.5, color:"var(--cs)", borderBottom:"1px solid var(--b2)", width:"26%" }}>Dimensión</th>
+            <th style={{ padding:"8px 10px", textAlign:"left", fontWeight:500, fontSize:11.5, borderBottom:"1px solid var(--b2)", background:"#E6F1FB22", color:B.badge, width:"37%" }}>🇨🇴 Colombia</th>
+            <th style={{ padding:"8px 10px", textAlign:"left", fontWeight:500, fontSize:11.5, borderBottom:"1px solid var(--b2)", background:"#E1F5EE22", color:T.badge, width:"37%" }}>🇨🇱 Chile</th>
+          </tr>
+        </thead>
+        <tbody>
+          <SR label="Cancelación — General" />
+          <FR label="Herramienta cancelación" left="(por confirmar)" right="Endoso Web / Endosos Online → SOL" />
+          <FR label="Core del sistema" left="(por confirmar)" right="SOL" />
+          <FR label="CRM" left="(por confirmar)" right="Salesforce" />
+          <FR label="Terminología" left="Reclamaciones / Conservación" right="Siniestros / Retención y Fidelización" />
+          <FR label="Fecha de corte" left="Día siguiente al último siniestro cerrado" right="Mismo día de la solicitud (día completo)" />
+          <FR label="Retroactividad" left="62 días desde inicio recibo más antiguo impago" right="30 días máximo (parametrizable en SOL)" />
+          <FR label="Comunicación al cliente" left="(por confirmar)" right="⚠ NO existe comunicación automática — gap confirmado" />
+          <SR label="Cancelación — Devoluciones" />
+          <FR label="Cálculo prorrateo" left="(fórmula por confirmar)" right="SOL calcula proporcional — fórmula exacta pendiente con Cobranza" />
+          <FR label="Datos bancarios cliente" left="(por confirmar)" right="Cliente dicta verbalmente; SOL graba; pasarela valida y paga" />
+          <SR label="Cancelación automática" />
+          <FR label="Trigger" left="62 días desde inicio recibo más antiguo impago" right="2 cuotas consecutivas impagas" />
+          <FR label="Aviso previo" left="(por confirmar)" right="Email 15 días antes + carta adjunta" />
+          <FR label="Confirmación cancelación" left="(por confirmar)" right="⚠ NO se envía — gap confirmado" />
+          <FR label="Vigencia bienal" left="No aplica actualmente" right="⚠ Pendiente confirmar con Cobranza (reunión 27 mayo)" />
+          <SR label="Retención / Conservación" />
+          <FR label="Nombre del proceso" left="Conservación" right="Retención y Fidelización" />
+          <FR label="Herramienta" left="(por confirmar)" right='"Negociador" — calculadora de prima min/max en Sucursal Virtual' />
+          <FR label="Opciones de retención" left="Modificación de plan / endosos" right="Rebaja de prima (automática) o cambio de producto (nueva póliza)" />
+          <FR label="Modificación valorable" left="Posible mediante endoso" right="No existe — siempre nueva póliza" />
+          <FR label="Cúmulo de pólizas" left="No permitido (sistema bloquea)" right="Permitido momentáneamente hasta enrolamiento de nueva tarjeta" />
+          <SR label="Rehabilitación" />
+          <FR label="¿Cuándo aplica?" left="Solo por no pago (por confirmar)" right="Solo por no pago — solicitud del asegurado requiere nueva contratación" />
+          <FR label="Ventana máxima" left="(por confirmar)" right="30 días desde cancelación (parametrizable)" />
+          <FR label="Umbral reinspección" left="(por confirmar)" right="⚠ INCONSISTENCIA: 48h (Cobranza 27 mayo) vs 72h (sesión 17 abr) — por resolver" />
+          <FR label="Forma de pago" left="(por confirmar)" right="Solo transferencia bancaria — portal no muestra cuotas (póliza cancelada)" />
+          <FR label="Notificación al cliente" left="(por confirmar)" right="⚠ Solo al agente/corredor — restricción legal (carteras intermediadas)" />
+          <SR label="Endosos no valorables" />
+          <FR label="Familia 1" left="(por confirmar)" right="Cambios de póliza: proponente, dirección, datos técnicos vehículo, cancelación de ítem" />
+          <FR label="Familia 2" left="(por confirmar)" right="Cambios de pago/recaudo: tarjeta, pagador, día de cobro, cantidad de cuotas" />
+          <FR label="Repactación" left="(por confirmar)" right="Algunos cambios de pago generan nuevo esquema de cuotas (reunión Cobranza 27 mayo)" />
+          <SR label="Facturación / Recibos" />
+          <FR label="Estructura recibos" left="Inicio + Fin de vigencia. Se genera 20 días antes." right="Solo fecha de vencimiento (5, 15 o 25 del mes)" />
+          <FR label="Primera cuota" left="Mismo día de compra" right="Día siguiente a la emisión" />
+          <FR label="Moneda de referencia" left="Pesos COP" right="UF (ajuste diario)" />
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ── GAPS ─────────────────────────────────────────────────────────────────────
+
+const gaps = [
+  { q:"⚠ CRÍTICO: ¿La ventana corta para rehabilitar sin reinspección es de 48 horas (Cobranza, 27 mayo) o de 72 horas (sesión 17 abril)? Esta discrepancia bloquea el diseño del flujo.", o:"Alejandra + Alejandro Espinoza", s:"CRÍTICO", sc:C },
+  { q:"¿Cuál es el listado completo de motivos de cancelación por ramo/producto? ¿Cuáles son transversales y cuáles propios? ¿Qué acción activa cada motivo (retener vs proceder)?", o:"Alejandra Aranguiz", s:"Pendiente Alejandra", sc:P },
+  { q:"¿Cuáles son todas las validaciones del Endoso Web que bloquean un endoso de cancelación (más allá de siniestros, endosos pendientes y mora)?", o:"Alejandra Aranguiz", s:"Pendiente Alejandra", sc:P },
+  { q:"¿La herramienta de Folios se conecta por API o tiene integración directa con SOL? ¿Qué tecnología usa?", o:"Alejandra Aranguiz", s:"Pendiente Alejandra", sc:P },
+  { q:"¿Cuál es el volumen mensual de casos de cancelación excepcional (>30 días)? ¿Vale desarrollar o se mantiene manual?", o:"Alejandra / Operaciones", s:"Pendiente Alejandra", sc:P },
+  { q:"¿Compartir la carta de no siniestralidad (formato) para rehabilitaciones?", o:"Alejandra Aranguiz", s:"Pendiente Alejandra", sc:P },
+  { q:"¿Cuál es la fórmula exacta de prorrateo para devoluciones? ¿Qué fechas toma? ¿Cómo se determina el período cubierto exacto?", o:"Alejandro Espinoza (Cobranza)", s:"Pendiente Cobranza", sc:A },
+  { q:"¿SOL valida el formato/existencia de la cuenta bancaria antes de la devolución o solo lo hace la pasarela de pago?", o:"Alejandro Espinoza (Cobranza)", s:"Pendiente Cobranza", sc:A },
+  { q:"¿Cómo se anulan los recibos futuros en SOL al cancelar? ¿Valor negativo o cambio de estado?", o:"Alejandro Espinoza (Cobranza)", s:"Pendiente Cobranza", sc:A },
+  { q:"¿Cómo funciona la cancelación automática por no pago para vigencia bienal? ¿Aplica el flujo anual o se necesita uno nuevo?", o:"Alejandro Espinoza (Cobranza)", s:"Pendiente Cobranza", sc:A },
+  { q:"¿El cliente recibe comunicación mensual de cobro en Chile? ¿O solo el plan de pago inicial al emitir la póliza?", o:"Alejandro Espinoza (Cobranza)", s:"Pendiente Cobranza", sc:A },
+  { q:"Endosos no valorables — Familia 1 (datos de póliza): ¿qué campos exactamente? ¿Quién los ejecuta? ¿Se actualiza la carátula/póliza? ¿Qué sistemas actualiza?", o:"Alejandra Aranguiz", s:"Sesión programada", sc:T },
+  { q:"Endosos no valorables — Familia 2 (pago/recaudo): ¿qué cambios generan repactación? ¿Quién aprueba? ¿Se genera un nuevo documento de póliza?", o:"Alejandra + Cobranza", s:"Sesión programada", sc:T },
+  { q:"¿Cuál es el flujo completo del bot web para cancelaciones? ¿Deriva a agente? ¿Cómo se conecta con el proceso?", o:"Alejandra Aranguiz", s:"Pendiente Alejandra", sc:P },
+  { q:"¿Quién aprueba (Gino) el envío de comunicación directa al cliente tras rehabilitación en canal directo? ¿La restricción legal aplica solo para carteras intermediadas?", o:"Gino (PM Chile)", s:"Pendiente definir", sc:G },
+  { q:"¿Cómo se homologan los procesos para el chasis regional? ¿Qué es parametrizable en SOL vs qué requiere desarrollo por país?", o:"Equipo regional", s:"Pendiente definir", sc:G },
+];
+
+function GapsSection() {
+  return (
+    <div>
+      <div style={{ marginBottom:12, fontSize:12.5, color:"var(--cs)", lineHeight:1.5 }}>
+        Preguntas abiertas de las sesiones + hallazgos del diagnóstico de Copilot. El ítem marcado como <b style={{color:C.badge}}>CRÍTICO</b> bloquea el diseño del blueprint definitivo.
+      </div>
+      {gaps.map((g, i) => (
+        <div key={i} style={{ display:"flex", gap:10, padding:"9px 0", borderBottom:`0.5px solid var(--b3)`, alignItems:"flex-start" }}>
+          <span style={{ flexShrink:0, width:22, height:22, background:C.bg, border:`1px solid ${C.border}`, borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center", fontSize:11, fontWeight:500, color:C.badge }}>{i+1}</span>
+          <div style={{ flex:1 }}>
+            <div style={{ fontSize:13, color:"var(--cp)", lineHeight:1.4 }}>{g.q}</div>
+            <div style={{ marginTop:4, display:"flex", gap:6, flexWrap:"wrap" }}>
+              <Badge label={"👤 " + g.o} color={B} />
+              <Badge label={g.s} color={g.sc} />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── DIAGNÓSTICO ───────────────────────────────────────────────────────────────
+
+const epics = [
+  { id:"E1", title:"Cancelación digital con manejo de excepción", color:C, items:[
+    "Captura de motivo + decisión de retención",
+    "Validaciones automáticas bloqueantes",
+    "Cálculo visible de devolución al cliente",
+    "Escalamiento manual controlado (excepción > 30 días)",
+  ]},
+  { id:"E2", title:"Rehabilitación orquestada", color:P, items:[
+    "Elegibilidad y regla de ventana (48h vs 72h — por resolver)",
+    "Soporte de pago (transferencia + comprobante)",
+    "Regla de inspección / carta de no siniestralidad",
+    "Reactivación de póliza + reactivación de cuotas",
+    "Comunicación de estado al cliente",
+  ]},
+  { id:"E3", title:"Modificaciones no valorables", color:T, items:[
+    "Familia 1: datos de póliza y datos técnicos del vehículo",
+    "Familia 2: cambios de pago y repactación de plan",
+    "Autoservicio vs servicio asistido",
+  ]},
+  { id:"E4", title:"Comunicaciones y visibilidad de estado", color:B, items:[
+    "Confirmación de solicitud recibida",
+    "Estado del trámite (recibido / en validación / pendiente / completado)",
+    "Resultado final: aprobado o rechazado con motivo",
+    "Expectativa de tiempos y requisitos visibles antes de empezar",
+  ]},
+];
+
+const problemas = [
+  { n:"P1", title:"Fragmentación del journey", color:C, desc:"El journey hoy no es una sola experiencia sino una cadena de soluciones operativas: herramienta de endosos + SOL + Salesforce + operaciones + inspecciones + cobranza + folios manuales. Si el rediseño solo 'pone una pantalla nueva', no resuelve el problema estructural." },
+  { n:"P2", title:"Excepciones demasiado relevantes para dejarlas fuera", color:A, desc:"Las conversaciones insisten en que el flujo manual existe, puede ocurrir aunque sea infrecuente, y no se puede borrar. Las excepciones no son ruido: son parte del producto. Si no se modelan desde el diseño, el día que ocurran terminan rompiendo la experiencia." },
+  { n:"P3", title:"Reglas no completamente homologadas entre áreas", color:P, desc:"La diferencia 48h vs 72h en rehabilitación es el ejemplo más claro. Antes de construir journeys definitivos, se necesita una capa de definición funcional consolidada: regla única, responsable por validación, y criterio de excepción." },
+  { n:"P4", title:"Comunicación al cliente no aparece como fortaleza", color:B, desc:"El proceso está muy centrado en 'resolver internamente el trámite' y poco en 'hacer visible el proceso al cliente'. Oportunidad en: confirmaciones, visibilidad de estado, expectativa de tiempos y claridad de requisitos desde el inicio." },
+];
+
+function DiagnosticoSection() {
+  return (
+    <div>
+      <div style={{ background:C.bg, border:`1px solid ${C.border}`, borderRadius:10, padding:"12px 14px", marginBottom:16 }}>
+        <div style={{ fontWeight:500, fontSize:13.5, color:C.text, marginBottom:6 }}>Conclusión ejecutiva (diagnóstico Copilot — fuentes: 4 sesiones + reglas de endoso PDF)</div>
+        <div style={{ fontSize:13, color:C.badge, lineHeight:1.6 }}>
+          Chile ya tiene el conocimiento operativo del proceso, pero todavía no tiene una experiencia de postventa unificada. El reto no es descubrir el flujo, sino <b>decidir qué parte se productiza, qué parte se orquesta y qué parte seguirá siendo excepción controlada</b>.
+        </div>
+        <div style={{ fontSize:13, color:C.badge, lineHeight:1.6, marginTop:8 }}>
+          Rehabilitación es el proceso más crítico del MVP: mezcla elegibilidad, riesgo, pago, inspección y reactivación. Si eso no queda claro, el blueprint se verá simple en papel pero será frágil en operación.
+        </div>
+      </div>
+
+      <div style={{ fontSize:13, fontWeight:500, color:"var(--cp)", marginBottom:10 }}>Problemas de fondo identificados</div>
+      <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:20 }}>
+        {problemas.map(p => (
+          <div key={p.n} style={{ display:"flex", gap:10, border:`0.5px solid ${p.color.border}`, borderRadius:8, padding:"10px 12px", background:p.color.bg }}>
+            <span style={{ flexShrink:0, fontWeight:500, fontSize:11, color:p.color.badge, background:"rgba(255,255,255,0.6)", borderRadius:4, padding:"2px 6px", alignSelf:"flex-start" }}>{p.n}</span>
+            <div>
+              <div style={{ fontWeight:500, fontSize:13, color:p.color.text }}>{p.title}</div>
+              <div style={{ fontSize:12, color:p.color.badge, marginTop:4, lineHeight:1.5 }}>{p.desc}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ fontSize:13, fontWeight:500, color:"var(--cp)", marginBottom:10 }}>Backlog de épicas propuesto</div>
+      <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+        {epics.map(e => (
+          <div key={e.id} style={{ border:`0.5px solid ${e.color.border}`, borderRadius:10, padding:"10px 14px", background:e.color.bg }}>
+            <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:6 }}>
+              <span style={{ fontSize:11, fontWeight:500, color:e.color.badge, background:"rgba(255,255,255,0.5)", borderRadius:4, padding:"2px 8px" }}>{e.id}</span>
+              <span style={{ fontSize:13.5, fontWeight:500, color:e.color.text }}>{e.title}</span>
+            </div>
+            {e.items.map((item, i) => (
+              <div key={i} style={{ fontSize:12, color:e.color.badge, lineHeight:1.6, paddingLeft:4 }}>• {item}</div>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      <div style={{ marginTop:16, background:"var(--bg2)", borderRadius:8, padding:"10px 12px", fontSize:12, color:"var(--cs)" }}>
+        <b style={{ color:"var(--cp)" }}>Quick wins de diseño recomendados por Copilot</b>
+        <div style={{ marginTop:6, lineHeight:1.7 }}>
+          1. Separar el menú de postventa por intención del cliente: Cancelar · Reactivar · Cambiar datos · Cambiar forma de pago<br/>
+          2. Mostrar un catálogo explícito de "qué sí puedo hacer digitalmente" — reduce incertidumbre para cliente y para servicio<br/>
+          3. Hacer visibles las reglas mínimas antes de empezar (¿póliza cancelada? ¿requiere inspección? ¿hay validaciones bloqueantes?)<br/>
+          4. Crear estados de trámite visibles: recibido → en validación → pendiente de pago/documento → en inspección → completado/rechazado
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── MAIN APP ──────────────────────────────────────────────────────────────────
+
+const flowTabs = [
+  { id:"cancelacion",    label:"🚫 Cancelación",           C:CancelacionFlow },
+  { id:"automatica",     label:"⚙️ Cancelación automática", C:CancelacionAutomaticaFlow },
+  { id:"retencion",      label:"🤝 Retención",              C:RetencionFlow },
+  { id:"rehabilitacion", label:"🔄 Rehabilitación",         C:RehabilitacionFlow },
+  { id:"endosos",        label:"📝 Endosos no valorables",  C:EndososFlow },
+];
+const mainTabs = [
+  { id:"flujos",      label:"Flujos del proceso" },
+  { id:"comparativo", label:"COL vs CHL" },
+  { id:"gaps",        label:"Dudas & Gaps" },
+  { id:"diagnostico", label:"Diagnóstico P&P" },
+];
+
+function App() {
+  const [mainTab, setMainTab] = useState("flujos");
+  const [flowTab, setFlowTab] = useState("cancelacion");
+  const ActiveFlow = flowTabs.find(f => f.id === flowTab).C;
+
+  const mTab = (active) => ({ padding:"7px 14px", fontSize:13, fontWeight:active?500:400, color:active?T.badge:"var(--cs)", background:active?T.bg:"transparent", border:`0.5px solid ${active?T.border:"var(--b3)"}`, borderRadius:8, cursor:"pointer" });
+  const sTab = (active) => ({ padding:"5px 11px", fontSize:12, fontWeight:active?500:400, color:active?B.badge:"var(--cs)", background:active?B.bg:"transparent", border:`0.5px solid ${active?B.border:"var(--b3)"}`, borderRadius:6, cursor:"pointer" });
+
+  return (
+    <div>
+      <div style={{ marginBottom:20 }}>
+        <div style={{ fontSize:19, fontWeight:500, color:"var(--cp)", lineHeight:1.3 }}>Postventa Autos Chile — Cancelación, Retención &amp; Rehabilitación</div>
+        <div style={{ fontSize:12.5, color:"var(--cs)", marginTop:4 }}>Sesiones Alejandra Aranguiz · 17 abr, 11 may, 14 may, 27 may 2026 · Diagnóstico Copilot incluido</div>
+      </div>
+
+      <div style={{ display:"flex", gap:6, marginBottom:16, flexWrap:"wrap" }}>
+        {mainTabs.map(t => <button key={t.id} style={mTab(mainTab===t.id)} onClick={()=>setMainTab(t.id)}>{t.label}</button>)}
+      </div>
+
+      {mainTab==="flujos" && (
+        <div>
+          <div style={{ display:"flex", gap:5, marginBottom:14, flexWrap:"wrap" }}>
+            {flowTabs.map(f => <button key={f.id} style={sTab(flowTab===f.id)} onClick={()=>setFlowTab(f.id)}>{f.label}</button>)}
+          </div>
+          <div style={{ border:"0.5px solid var(--b3)", borderRadius:10, padding:"16px 14px 20px", background:"var(--bg1)" }}>
+            <ActiveFlow />
+          </div>
+        </div>
+      )}
+
+      {mainTab==="comparativo" && (
+        <div style={{ border:"0.5px solid var(--b3)", borderRadius:10, overflow:"hidden", background:"var(--bg1)" }}>
+          <div style={{ padding:"10px 12px", background:"var(--bg2)", borderBottom:"0.5px solid var(--b3)", fontSize:12, color:"var(--cs)" }}>
+            ℹ "(por confirmar)" = pendiente para Colombia o requiere validación cruzada. Actualizado con hallazgos del diagnóstico Copilot (27 mayo).
+          </div>
+          <CompTable />
+        </div>
+      )}
+
+      {mainTab==="gaps" && (
+        <div style={{ border:"0.5px solid var(--b3)", borderRadius:10, padding:"14px", background:"var(--bg1)" }}>
+          <GapsSection />
+        </div>
+      )}
+
+      {mainTab==="diagnostico" && (
+        <div style={{ border:"0.5px solid var(--b3)", borderRadius:10, padding:"14px", background:"var(--bg1)" }}>
+          <DiagnosticoSection />
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
